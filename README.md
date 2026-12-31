@@ -18,7 +18,7 @@ You also get a `/parcel` slash command (`/parcel recent` includes delivered pack
 
 - **Parcel Premium.** The API is a Premium feature.
 - **An API key** from [web.parcelapp.net](https://web.parcelapp.net), saved as `PARCEL_API_KEY`. `hermes plugins install` prompts for it.
-- Hermes 0.21.2 or later. No Python dependencies; it uses only the standard library.
+- Hermes 1.1.0 or later for plugin 0.2.0. Use 0.1.0 on older Hermes (0.21.2+). No extra packages are needed.
 
 ## Install
 
@@ -54,9 +54,12 @@ The local count only covers this Hermes host. Other apps using the same key (Hom
 
 ## Development
 
+Run in the Python environment of Hermes 1.1.0 or newer.
+
 ```bash
 python -m unittest discover -s tests
-hermes plugins validate . --install-deps
+hermes plugins manifest . --check
+hermes plugins validate . --require-sdk
 hermes plugins doctor . --ci
 ```
 

@@ -84,26 +84,6 @@ def _clean_text(value: Any, limit: int = 200) -> str:
     return text[:limit]
 
 
-def resolve_api_key() -> Optional[str]:
-    """Read the key through Hermes' profile-scoped secret lookup when available."""
-    try:
-        from agent.secret_scope import get_secret
-    except ImportError:
-        return os.environ.get(ENV_KEY) or None
-    return get_secret(ENV_KEY) or None
-
-
-def default_data_dir() -> Path:
-    try:
-        from plugins.plugin_storage import plugin_data_dir
-        return plugin_data_dir(PLUGIN_NAME)
-    except ImportError:
-        home = os.environ.get("HERMES_HOME") or str(Path.home() / ".hermes")
-        path = Path(home) / "plugin-data" / PLUGIN_NAME
-        path.mkdir(parents=True, exist_ok=True)
-        return path
-
-
 class _StateFile:
     """Small JSON state file, written atomically with 0600 permissions."""
 
@@ -143,16 +123,16 @@ class ParcelClient:
         self,
         api_key: Optional[str] = None,
         *,
-        data_dir: Optional[Path] = None,
+        data_dir: Path,
         transport: Optional[Callable] = None,
         clock: Callable[[], float] = time.time,
-        key_resolver: Callable[[], Optional[str]] = resolve_api_key,
+        key_resolver: Callable[[], Optional[str]] = lambda: None,
     ):
         self._api_key = api_key
         self._key_resolver = key_resolver
         self._transport = transport or _default_transport()
         self._clock = clock
-        self._state = _StateFile(Path(data_dir or default_data_dir()) / "state.json")
+        self._state = _StateFile(data_dir / "state.json")
 
     # ── HTTP ────────────────────────────────────────────────────────────────
 

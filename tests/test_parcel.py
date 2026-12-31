@@ -203,5 +203,35 @@ class ParcelTests(unittest.TestCase):
         self.assertIn("Running shoes (UPS): out for delivery", text)
 
 
+class SdkTests(unittest.TestCase):
+    def test_profile_cache_slash_and_prior_add_limit(self):
+        import time
+        from unittest.mock import patch
+        from hermes_sdk.testing import FakeServices, TestHost
+
+        self.assertFalse(hasattr(plugin, "register"))
+        self.assertEqual({t.toolset for t in plugin.plugin.tools}, {"parcel"})
+        services = FakeServices(secrets={C.ENV_KEY: KEY})
+        services.data_dir.mkdir(parents=True, exist_ok=True)
+        state = services.data_dir / "state.json"
+        state.write_text(json.dumps({"calls": {"add": [time.time()] * 20}}))
+        transport = FakeTransport((200, {"success": True, "deliveries": [DELIVERY]}))
+        with patch.object(C, "_default_transport", return_value=transport), TestHost(
+            plugin.plugin, services=services
+        ) as host:
+            self.assertIn("Running shoes", host.run_command("parcel", "recent"))
+            result = json.loads(host.call_tool("parcel_deliveries", {"filter": "recent"}))
+            self.assertTrue(result["from_cache"])
+            self.assertIn("UPS", host.call_tool("parcel_carriers", {"query": "ups"}))
+            add = {"tracking_number": "1Z999AA10123456785", "carrier_code": "ups",
+                   "description": "Test"}
+            result = json.loads(host.call_tool("parcel_add_delivery", add))
+            self.assertEqual(result["code"], "rate_limited")
+            request, = transport.api_calls()
+            self.assertIn("filter_mode=recent", request.full_url)
+            self.assertEqual(request.get_header("Api-key"), KEY)
+            self.assertEqual(len(json.loads(state.read_text())["calls"]["add"]), 20)
+
+
 if __name__ == "__main__":
     unittest.main()
